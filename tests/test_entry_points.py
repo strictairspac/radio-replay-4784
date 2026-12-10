@@ -73,6 +73,25 @@ class HttpTests(CatalogCase):
         status, _, _ = self.request("GET", "/v1/audit?after=1&after=2", PUBLISH_TOKEN)
         self.assertEqual(status, 400)
 
+    def test_handover_flow_over_http(self):
+        status, _, sheet = self.request("POST", "/v1/handover-open", EDIT_TOKEN, {"page_size": 2})
+        self.assertEqual(status, 200)
+        self.assertEqual((sheet["generation"], sheet["version"]), (self.generation, 1))
+        name = sheet["sheet"]
+        status, _, page = self.request("GET", f"/v1/handover-page?sheet={name}&page=0", EDIT_TOKEN)
+        self.assertEqual((status, page["page"], page["generation"]), (200, 0, self.generation))
+        for attempt in (True, False):
+            status, _, mark = self.request("POST", "/v1/handover-verify", EDIT_TOKEN,
+                                           {"sheet": name, "version": 1, "page": 0})
+            self.assertEqual((status, mark["recorded"]), (200, attempt))
+        for index in range(1, sheet["total_pages"]):
+            self.request("POST", "/v1/handover-verify", EDIT_TOKEN,
+                         {"sheet": name, "version": 1, "page": index})
+        status, _, signed = self.request("POST", "/v1/handover-sign", EDIT_TOKEN,
+                                         {"sheet": name, "version": 1})
+        self.assertEqual((status, signed["status"]), (200, "signed"))
+        self.assertEqual(self.request("GET", f"/v1/handover-page?sheet={name}", VIEW_TOKEN)[0], 403)
+
 
 class CliTests(CatalogCase):
     def run_cli(self, *args, input_json=None):

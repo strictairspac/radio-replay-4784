@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -75,6 +75,29 @@ CREATE TABLE IF NOT EXISTS responses (
     event TEXT NOT NULL,
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (impression, item, event)
+);
+CREATE TABLE IF NOT EXISTS handovers (
+    id TEXT PRIMARY KEY,
+    actor TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('open','signed')),
+    version INTEGER NOT NULL CHECK(version > 0),
+    generation INTEGER NOT NULL,
+    published_water INTEGER NOT NULL,
+    ceiling INTEGER NOT NULL,
+    page_size INTEGER NOT NULL CHECK(page_size > 0),
+    total INTEGER NOT NULL,
+    pending INTEGER NOT NULL,
+    signer TEXT,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS handover_marks (
+    sheet TEXT NOT NULL REFERENCES handovers(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    page INTEGER NOT NULL,
+    actor TEXT NOT NULL,
+    items INTEGER NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (sheet, version, page)
 );
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);

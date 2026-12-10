@@ -43,6 +43,13 @@ def query_integer(query, field, default=None, optional=False):
     return int(raw)
 
 
+def query_text(query, field, maximum=80):
+    raw = query.get(field)
+    if raw is None or not raw.strip() or len(raw) > maximum:
+        raise BusinessError(f"Invalid {field}")
+    return raw.strip()
+
+
 def dispatch_get(service, actor, path, query):
     if path == "/v1/profile":
         return service.profile()
@@ -51,6 +58,10 @@ def dispatch_get(service, actor, path, query):
     if path == "/v1/deltas":
         return service.deltas(actor, query_integer(query, "after", 0),
                               query_integer(query, "ceiling", optional=True), query_integer(query, "limit", 25))
+    if path == "/v1/handover":
+        return service.handover_status(actor, query_text(query, "sheet"))
+    if path == "/v1/handover-page":
+        return service.handover_page(actor, query_text(query, "sheet"), query_integer(query, "page", 0))
     if path == "/v1/audit":
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
@@ -65,6 +76,15 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path == "/v1/handover-open":
+        return service.open_handover(actor, payload.get("page_size", 500))
+    if path == "/v1/handover-verify":
+        return service.verify_handover(actor, payload.get("sheet"),
+                                       payload.get("version"), payload.get("page"))
+    if path == "/v1/handover-reversion":
+        return service.reversion_handover(actor, payload.get("sheet"), payload.get("version"))
+    if path == "/v1/handover-sign":
+        return service.sign_handover(actor, payload.get("sheet"), payload.get("version"))
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

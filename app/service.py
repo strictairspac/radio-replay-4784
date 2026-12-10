@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, feedback, handover, inventory, journal, observability, policies, release_checks, releases
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -60,6 +60,46 @@ class CatalogService:
         actor.require("preview")
         with self.store.transaction() as db:
             return deltas.changes_page(db, after, ceiling, limit)
+
+    def open_handover(self, actor, page_size=500):
+        actor.require("preview")
+        with self.store.transaction(write=True) as db:
+            sheet = handover.open(db, actor.name, page_size)
+            journal.append(db, actor.name, "handover-open", sheet["generation"],
+                           {"sheet": sheet["sheet"]})
+            return sheet
+
+    def handover_status(self, actor, sheet):
+        actor.require("preview")
+        with self.store.transaction() as db:
+            return handover.status(db, sheet)
+
+    def handover_page(self, actor, sheet, page=0):
+        actor.require("preview")
+        with self.store.transaction() as db:
+            return handover.page(db, sheet, page)
+
+    def verify_handover(self, actor, sheet, version, page):
+        actor.require("preview")
+        with self.store.transaction(write=True) as db:
+            return handover.verify(db, actor.name, sheet, version, page)
+
+    def reversion_handover(self, actor, sheet, version):
+        actor.require("preview")
+        with self.store.transaction(write=True) as db:
+            result = handover.reversion(db, sheet, version)
+            journal.append(db, actor.name, "handover-reversion", result["generation"],
+                           {"sheet": sheet, "version": result["version"]})
+            return result
+
+    def sign_handover(self, actor, sheet, version):
+        actor.require("preview")
+        with self.store.transaction(write=True) as db:
+            result = handover.sign(db, actor.name, sheet, version)
+            if result["recorded"]:
+                journal.append(db, actor.name, "handover-sign", result["generation"],
+                               {"sheet": sheet})
+            return result
 
     def events(self, actor, after=0):
         actor.require("audit")

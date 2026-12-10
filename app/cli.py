@@ -47,6 +47,18 @@ def command_handler(args, service, actor):
         return service.info(actor)
     if command == "deltas":
         return service.deltas(actor, args.after, args.ceiling, args.limit)
+    if command == "handover-open":
+        return service.open_handover(actor, args.page_size)
+    if command == "handover":
+        return service.handover_status(actor, args.sheet)
+    if command == "handover-page":
+        return service.handover_page(actor, args.sheet, args.page)
+    if command == "handover-verify":
+        return service.verify_handover(actor, args.sheet, args.version, args.page)
+    if command == "handover-reversion":
+        return service.reversion_handover(actor, args.sheet, args.version)
+    if command == "handover-sign":
+        return service.sign_handover(actor, args.sheet, args.version)
     if command == "audit":
         return {"events": service.events(actor, args.after)}
     if command == "measurements":

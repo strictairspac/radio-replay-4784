@@ -10,6 +10,12 @@
 | POST | /v1/search | query 对象和可选 observe 布尔值，记录曝光后返回 impression_id |
 | POST | /v1/feedback | impression_id、item_id、event |
 | GET | /v1/deltas | after、ceiling、limit，游标页只含变更元数据 |
+| POST | /v1/handover-open | 可选 page_size，开具钉住当前播出版次的交班单 |
+| GET | /v1/handover | sheet，查看单的版次、待发数与核销进度 |
+| GET | /v1/handover-page | sheet、page，读取固定版次的一页改证明细 |
+| POST | /v1/handover-verify | sheet、version、page，核销一页，重试不重复计数 |
+| POST | /v1/handover-reversion | sheet、version，签字前整单换版，旧页作废 |
+| POST | /v1/handover-sign | sheet、version，全部页核销后签字，返回最终进度 |
 | GET | /v1/releases | 版本、策略摘要和草稿状态 |
 | POST | /v1/preview | revision、可选 examples 数组 |
 | POST | /v1/ingest | 一个或多个具备 id 和单调 sequence 的 events |
@@ -21,4 +27,5 @@
 | GET | /v1/measurements | generation |
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
+交班单的核销、换版、签字按（单、版次、页）天然幂等，不要求 Idempotency-Key。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。

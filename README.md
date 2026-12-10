@@ -61,6 +61,7 @@ app/                  Python 应用入口、命令和 HTTP 服务
   inventory.py        有序输入、软撤回与草稿快照
   postings.py         版本化倒排词项及增量更新
   releases.py         发布代次、校验与回滚
+  handover.py         交班核单、固定版次分页与签字换版
   release_checks.py   样例预演及校验签名
   search.py           请求读取固定代次并分发给领域引擎
   mutations.py        在同一事务内执行领域操作和重新发布
